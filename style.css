@@ -1,7 +1,7 @@
 :root {
   --bg: #fff; --card: #fff; --soft: #f3f6fa; --line: #dde3ec; --ink: #17202e; --sub: #566275;
   --main: #1d5bbf; --main-soft: #eaf1fc; --on-main: #fff;
-  --ok: #0f7a52; --ok-soft: #e7f6ef; --no: #c22f2f; --no-soft: #fdeeee; --star: #c98a00;
+  --ok: #0f7a52; --ok-soft: #e7f6ef; --no: #c22f2f; --no-soft: #fdeeee; --star: #c98a00; --mark: #ffe9a3;
   --r: 14px;
   color-scheme: light;
 }
@@ -9,7 +9,7 @@
   :root {
     --bg: #12161d; --card: #1a202a; --soft: #1f2631; --line: #323c4b; --ink: #e8ecf2; --sub: #a3aebd;
     --main: #86b2f7; --main-soft: #20304a; --on-main: #0d1a2e;
-    --ok: #62cf9f; --ok-soft: #173328; --no: #ff8f8a; --no-soft: #3b2023; --star: #f0b93a;
+    --ok: #62cf9f; --ok-soft: #173328; --no: #ff8f8a; --no-soft: #3b2023; --star: #f0b93a; --mark: #5a4a12;
     color-scheme: dark;
   }
 }
@@ -134,12 +134,20 @@ s { font-weight: 500; opacity: .75; margin-right: 5px; text-decoration-thickness
 form { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 20px; }
 input { width: 100%; min-height: 56px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); padding: 8px 16px; font-size: 19px; } input:focus { outline: 0; border-color: var(--main); box-shadow: 0 0 0 1px var(--main); }
 form .btn { width: auto; min-width: 84px; }
+textarea { font: inherit; font-size: 16px; color: inherit; width: 100%; min-height: 104px; max-height: 30vh; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); padding: 12px 14px; resize: none; } textarea:focus { outline: 0; border-color: var(--main); } textarea[readonly] { background: var(--soft); color: var(--sub); font-size: 14px; }
 .fb { margin-top: 22px; border-radius: var(--r); padding: 16px; background: var(--no-soft); scroll-margin: 90px; } .fb.good { background: var(--ok-soft); }
 .fb h2 { font-size: 18px; color: var(--no); } .fb.good h2 { color: var(--ok); }
 .fb .a { font-weight: 700; margin-top: 2px; } .fb .ko { color: var(--sub); margin-top: 8px; font-size: 16px; } .fb .why { margin-top: 8px; font-size: 16px; }
 .fb ol { list-style: none; margin-top: 10px; font-size: 16px; } .fb ol li { padding: 9px 0; border-top: 1px solid var(--line); } .fb ol strong { margin-right: 6px; } .fb ol .x { color: var(--no); } .fb .mine { color: var(--no); font-size: 14px; font-weight: 700; margin-right: 4px; } .fb ol .o { color: var(--ok); }
 .letter { border: 1px solid var(--line); border-radius: var(--r); background: var(--soft); padding: 14px 16px; max-height: 42vh; overflow-y: auto; font-size: 16px; line-height: 1.65; word-break: normal; position: relative; -webkit-overflow-scrolling: touch; }
 .letter p + p { margin-top: 8px; } .letter .slot { font-size: 15px; min-width: 3.4em; } .letter .slot:not(.on) { color: var(--sub); border-color: var(--sub); font-weight: 500; } .letter .slot.ok { color: var(--ok); }
+.letter h3 { font-size: 15px; font-weight: 700; color: var(--main); } .letter p + h3 { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); } .letter h3 + p { margin-top: 8px; }
+.letter .li { position: relative; padding-left: 14px; } .letter .li::before { content: ""; position: absolute; left: 1px; top: .72em; width: 5px; height: 5px; border-radius: 50%; background: var(--sub); }
+.letter .who { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; } .letter .who span { color: var(--sub); flex: none; } .letter .who + p { margin-top: 0; } .letter p + .who { margin-top: 12px; }
+mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 1px 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.letter .tr { display: none; color: var(--sub); font-size: 15px; } .letter.ko .tr { display: block; margin-top: 2px; }
+.below { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: var(--sub); } .letter + .q, .below + .q { margin-top: 14px; } details .below { margin-bottom: 8px; }
+.links { display: flex; flex-wrap: wrap; gap: 0 20px; }
 #bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--bg); border-top: 1px solid var(--line); padding: 10px 18px calc(10px + env(safe-area-inset-bottom)); }
 #bar .bank { margin-bottom: 10px; }
 .quiet { min-height: 54px; padding: 0 14px; color: var(--sub); font-weight: 600; font-size: 16px; }
