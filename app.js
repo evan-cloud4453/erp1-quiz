@@ -6,7 +6,7 @@ const QUIZZES = [
   { id: 'q3', name: 'Quiz 3', scope: '6과 동사의 시제, 7과 동명사와 분사' },
   { id: 'q4', name: 'Quiz 4', scope: '8과 부정사와 대명사, 9과 수동태와 비교' },
 ];
-const BANK = { art: ['a', 'an', 'the', '×'], qty: ['many', 'much', 'few', 'little'] };
+const BANK = { art: ['a', 'an', 'the', '×'], qty: ['many', 'much', 'few', 'little'], prep: ['to', 'for', 'of'], verb: ['to', 'with', 'about', '×'] };
 const GROUPS = [['숙제', '숙제 (Actual Test)'], ['수업', '수업 시간 문제'], ['연습', '연습 문제'], ['어휘', '어휘']];
 const CIRC = '①②③④⑤⑥⑦⑧';
 const $ = s => document.querySelector(s);
@@ -18,7 +18,7 @@ const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<b
 const paras = (s, cls) => s.split('\n').map(x => `<p class="${cls}">${md(x)}</p>`).join('');
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
-const clean = s => s.toLowerCase().replace(/[.,!?]/g, '').replace(/\s+/g, ' ').trim();
+const clean = s => s.toLowerCase().replace(/[‘’]/g, "'").replace(/[.,!?]/g, '').replace(/\s+/g, ' ').trim();
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const ICON = {
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -65,7 +65,7 @@ function grade(x, v) {
   if (v == null) return false;
   if (x.type === 'mc') return v === x.answer;
   if (x.type === 'tap') return x.answers.every((a, i) => v[i] != null && same(a, v[i]));
-  if (x.type === 'word') return clean(v) === clean(x.answer);
+  if (x.type === 'word') return [x.answer, ...(x.accept || [])].some(a => clean(v) === clean(a));
   const k = Object.keys(x.insert); return k.length === Object.keys(v).length && k.every(i => v[i] === x.insert[i]);
 }
 
@@ -74,7 +74,7 @@ const starts = before => /(^|[.?!]\s+|[.?!]?\s*[‘“])$/.test(before);
 function sentence(x, v, done, cur) {
   const p = x.text.split('{}'), many = p.length > 2; let out = '', before = '';
   p.forEach((t, i) => {
-    out += esc(t); before += t; if (i === p.length - 1) return;
+    out += md(t); before += t; if (i === p.length - 1) return;
     const up = s => starts(before) && s !== '×' ? cap(s) : s, no = many ? `<sup>${CIRC[i]}</sup>` : '';
     if (x.type === 'tap') {
       const a = x.answers[i], g = v && v[i];
@@ -103,7 +103,7 @@ function letter(x, solved) {
   const L = DATA[x.quiz].passages[x.passage];
   return `<div class="letter" tabindex="0" aria-label="지문">${L.lines.map(t => `<p>${esc(t).replace(/\[\[(\d+)\]\]/g, (_, n) => `<span class="slot${+n === x.n ? ' on' : ''}${+n === x.n && solved ? ' ok' : ''}">${n}</span>`)}</p>`).join('')}</div>`;
 }
-const answerText = x => x.type === 'mc' ? (x.word ? '' : `(${'ABCD'[x.answer]}) `) + x.options[x.answer]
+const answerText = x => x.type === 'mc' ? (x.word ? '' : `(${'ABCDE'[x.answer]}) `) + x.options[x.answer]
   : x.type === 'word' ? x.answer
   : x.type === 'tap' ? (x.answers.length > 1 ? x.answers.map((a, i) => `${CIRC[i]} ${a}`).join('  ') : x.answers[0])
   : x.words.map((w, i) => (x.insert[i] ? `${i ? x.insert[i] : cap(x.insert[i])} ` : '') + w).join(' ');
@@ -195,7 +195,7 @@ function play() {
   P = { x, v: x.type === 'tap' ? [] : x.type === 'fix' ? {} : null, cur: x.type === 'tap' ? 0 : null, done: false };
   draw(); scrollTo(0, 0);
 }
-function bankHTML(names, off) { return `<div class="bank${off ? ' inline' : ''}">${names.map(b => `<button data-bank="${b}">${b === '×' ? '× <small>없음</small>' : b}</button>`).join('')}</div>`; }
+function bankHTML(names, off) { return `<div class="bank${off ? ' inline' : ''}"${names.length === 3 ? ' style="grid-template-columns:repeat(3,1fr)"' : ''}>${names.map(b => `<button data-bank="${b}">${b === '×' ? '× <small>없음</small>' : b}</button>`).join('')}</div>`; }
 function draw() {
   const { x, v, cur, done } = P, s = db.session, i = s.res.length - (done ? 1 : 0), multi = x.type === 'fix' || x.type === 'tap' && x.answers.length > 1;
   top_.hidden = false; tabs.hidden = true; bar.hidden = false; app.className = 'play';
@@ -205,8 +205,9 @@ function draw() {
   else if (x.word) h += `<p class="q" style="font-size:26px;font-weight:750;line-height:1.4">${esc(x.word)}</p><p class="tip">${x.type === 'mc' ? '알맞은 뜻을 고르세요.' : `첫 글자는 <b>${x.answer[0]}</b>, 모두 ${x.answer.replace(/ /g, '').length}글자${x.answer.includes(' ') ? ', 두 단어' : ''}입니다.`}</p>`;
   else if (x.type === 'fix') h += `<p class="tip" style="margin:0 0 12px">관사가 빠진 문장입니다. ${done ? '' : '관사가 들어갈 자리 <b>바로 뒤 단어</b>를 누른 다음, 아래에서 관사를 고르세요.'}</p><div class="fix">${fixView(x, v, done, cur)}</div>`;
   else h += `<p class="q${x.text.length > 150 ? ' long' : ''}">${sentence(x, v, done, cur)}</p>`;
+  if (x.ask) h += `<p class="tip">${esc(x.ask)}</p>`;
   if (x.cue && !done) h += `<p class="cue">${esc(x.cue)}</p>`;
-  if (x.type === 'mc') h += `<div class="opts">${x.options.map((o, k) => `<button class="opt${done ? k === x.answer ? ' ok' : k === v ? ' no' : '' : ''}" data-opt="${k}"${done ? ' disabled' : ''}>${x.word ? '' : `<i>${'ABCD'[k]}</i>`}<span>${esc(o)}</span>${done && k === x.answer ? '<em>정답</em>' : done && k === v ? '<em>내 답</em>' : ''}</button>`).join('')}</div>`;
+  if (x.type === 'mc') h += `<div class="opts">${x.options.map((o, k) => `<button class="opt${done ? k === x.answer ? ' ok' : k === v ? ' no' : '' : ''}" data-opt="${k}"${done ? ' disabled' : ''}>${x.word ? '' : `<i>${'ABCDE'[k]}</i>`}<span>${esc(o)}</span>${done && k === x.answer ? '<em>정답</em>' : done && k === v ? '<em>내 답</em>' : ''}</button>`).join('')}</div>`;
   if (x.type === 'word' && !done) h += `<form data-form><input name="w" aria-label="답" placeholder="영어로 쓰세요" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" lang="en"><button class="btn">확인</button></form>${x.hint ? '' : `<p class="tip"><button class="link" data-act="hint">첫 글자 보기</button></p>`}`;
   if (x.type === 'tap' && !multi && !done) h += bankHTML(BANK[x.bank], true);
   if (done) h += feedback(x, P.skip ? null : v, P.ok);
@@ -231,8 +232,8 @@ function finish(skip) {
 /* ---------- 결과, 오답 ---------- */
 function card(id) {
   const x = ITEMS[id];
-  const q = x.passage ? `${x.n}번 빈칸` : x.word ? esc(x.word) : x.type === 'fix' ? esc(x.words.join(' ')) : esc(x.text).split('{}').map((t, i, a) => i < a.length - 1 ? `${t}<b>${a.length > 2 ? CIRC[i] : ''}____</b>` : t).join('') + (x.cue ? ` (${esc(x.cue)})` : '');
-  const o = x.type === 'mc' ? `<br><span class="o4">${x.options.map((t, i) => `${x.word ? '' : `(${'ABCD'[i]}) `}${esc(t)}`).join(x.options.some(t => t.length > 20) ? '<br>' : ' &nbsp; ')}</span>` : '';
+  const q = x.passage ? `${x.n}번 빈칸` : x.word ? esc(x.word) : x.type === 'fix' ? esc(x.words.join(' ')) : md(x.text).split('{}').map((t, i, a) => i < a.length - 1 ? `${t}<b>${a.length > 2 ? CIRC[i] : ''}____</b>` : t).join('') + (x.cue ? ` (${esc(x.cue)})` : '');
+  const o = x.type === 'mc' ? `<br><span class="o4">${x.options.map((t, i) => `${x.word ? '' : `(${'ABCDE'[i]}) `}${esc(t)}`).join(x.options.some(t => t.length > 20) ? '<br>' : ' &nbsp; ')}</span>` : '';
   return `<details><summary><small>${esc(x.src)}</small>${q}${o}</summary><div>${x.passage ? letter(x) + '<br>' : ''}${feedback(x, null, false)}</div></details>`;
 }
 function result() {
@@ -259,7 +260,8 @@ function soon(tab) {
 /* ---------- 이동과 누르기 ---------- */
 function render() {
   const [, q, page, sub] = location.hash.split('/');
-  if (!QUIZZES.some(z => z.id === q)) return location.replace('#/q1/quiz');
+  if (!QUIZZES.some(z => z.id === q)) return location.replace(`#/${DATA[db.at] ? db.at : QUIZZES.filter(z => DATA[z.id]).pop().id}/quiz`); // 마지막에 본 퀴즈, 처음이면 가장 새 퀴즈
+  if (DATA[q] && db.at !== q) { db.at = q; save(); }
   route = { q, page, sub }; app.style.paddingBottom = '';
   if (!readyData(q)) soon(['learn', 'quiz', 'note'].includes(page) ? page : 'quiz');
   else if (page === 'learn') sub ? concept(sub) : learn();
@@ -282,7 +284,7 @@ const ACT = {
   rebad: () => { const s = db.session; start(s.title, s.ids.filter((_, i) => !s.res[i]), s.from, 'note'); },
   replay: () => start('오답 다시 풀기', shuffle(Object.keys(db.wrong).filter(id => ITEMS[id].quiz === route.q)), `#/${route.q}/note`, 'note'),
   restar: () => start('별표한 문제', Object.keys(db.star).filter(id => ITEMS[id].quiz === route.q), `#/${route.q}/note`, 'note'),
-  reset: () => { if (confirm('맞힌 기록, 오답, 별표를 모두 지울까요? 되돌릴 수 없습니다.')) { db = { wrong: {}, star: {}, last: {}, shuffle: db.shuffle, session: null }; save(); render(); } },
+  reset: () => { if (confirm('맞힌 기록, 오답, 별표를 모두 지울까요? 되돌릴 수 없습니다.')) { db = { wrong: {}, star: {}, last: {}, shuffle: db.shuffle, session: null, at: db.at }; save(); render(); } },
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
